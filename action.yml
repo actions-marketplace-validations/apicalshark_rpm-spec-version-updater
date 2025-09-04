@@ -1,0 +1,92 @@
+name: 'RPM Spec Version Updater'
+description: 'Checks a remote GitHub repository for a new version tag and updates a local .spec file if needed. Permission is required.'
+author: 'Your GitHub Username'
+
+inputs:
+  target-repo:
+    description: 'The repository to check for new tags (e.g., "DavidoTek/ProtonUp-Qt").'
+    required: true
+  spec-file:
+    description: 'The path to the .spec file to update.'
+    required: true
+    default: 'package.spec'
+  tag-prefix:
+    description: 'Optional prefix to remove from the git tag (e.g., "release-" for "release-1.2.3").'
+    required: false
+    default: ''
+  github-token:
+    description: 'The GitHub token used to commit and push changes.'
+    required: true
+    default: ${{ github.token }}
+
+outputs:
+  updated-spec:
+    description: "'true' if the spec file was updated, otherwise 'false'."
+  new-version:
+    description: "The new version string if an update occurred."
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Get latest release tag
+      id: get_remote_tag
+      shell: bash
+      run: |
+        echo "Fetching all tags from ${{ inputs.target-repo }}..."
+        LATEST_TAG=$(curl -s "https://api.github.com/repos/${{ inputs.target-repo }}/tags" | \
+          jq -r '.[].name' | \
+          grep -E '^${{ inputs.tag-prefix }}?[0-9]+(\.[0-9]+)*$' | \
+          sort -V | \
+          tail -n 1)
+
+        if [[ -z "$LATEST_TAG" ]]; then
+          echo "::error::Could not find a valid numerical tag for ${{ inputs.target-repo }}."
+          exit 1
+        fi
+        echo "Latest valid tag found: $LATEST_TAG"
+
+        REMOTE_VERSION="$LATEST_TAG"
+        if [[ -n "${{ inputs.tag-prefix }}" && "$LATEST_TAG" == "${{ inputs.tag-prefix }}"* ]]; then
+          REMOTE_VERSION="${LATEST_TAG#"${{ inputs.tag-prefix }}"}"
+          echo "Removed prefix '${{ inputs.tag-prefix }}'. Version: ${REMOTE_VERSION}"
+        fi
+        echo "REMOTE_VERSION=${REMOTE_VERSION}" >> $GITHUB_ENV
+
+    - name: Get local spec version
+      id: get_local_version
+      shell: bash
+      run: |
+        if [[ ! -f "${{ inputs.spec-file }}" ]]; then
+          echo "::error::Spec file not found at ${{ inputs.spec-file }}"
+          exit 1
+        fi
+        LOCAL_VERSION=$(awk -F ': ' '/^Version:/ {print $2}' ${{ inputs.spec-file }})
+        echo "Local spec version: $LOCAL_VERSION"
+        echo "LOCAL_VERSION=${LOCAL_VERSION}" >> $GITHUB_ENV
+
+    - name: Compare versions and update spec file
+      id: compare_and_update
+      shell: bash
+      run: |
+        echo "Remote Version ($REMOTE_VERSION) vs. Local Version ($LOCAL_VERSION)"
+        if dpkg --compare-versions "$REMOTE_VERSION" "gt" "$LOCAL_VERSION"; then
+          echo "Remote version is newer. Updating spec file..."
+          sed -i "s/^Version: *${LOCAL_VERSION}$/Version: ${REMOTE_VERSION}/" ${{ inputs.spec-file }}
+          echo "updated_spec=true" >> $GITHUB_OUTPUT
+          echo "new_version=${REMOTE_VERSION}" >> $GITHUB_OUTPUT
+        else
+          echo "Local version is up-to-date or newer. No update needed."
+          echo "updated_spec=false" >> $GITHUB_OUTPUT
+          echo "new_version=${LOCAL_VERSION}" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Commit and Push Changes
+      if: steps.compare_and_update.outputs.updated_spec == 'true'
+      shell: bash
+      run: |
+        echo "Committing and pushing changes..."
+        git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git config --local user.name "github-actions[bot]"
+        git add "${{ inputs.spec-file }}"
+        git commit -m "chore: Update ${{ inputs.spec-file }} to version ${{ steps.compare_and_update.outputs.new_version }}"
+        git push
