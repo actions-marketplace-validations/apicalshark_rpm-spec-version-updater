@@ -1,6 +1,6 @@
 name: 'RPM Spec Version Updater'
 description: 'Checks a remote GitHub repository for a new version tag and updates a local .spec file if needed. Permission is required.'
-author: 'Your GitHub Username'
+author: 'ApicalShark<dennyxbox890@gmail.com>'
 
 inputs:
   target-repo:
