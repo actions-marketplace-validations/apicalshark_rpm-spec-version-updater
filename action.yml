@@ -2,6 +2,10 @@ name: 'RPM Spec Version Updater'
 description: 'Checks a remote GitHub repository for a new version tag and updates a local .spec file if needed. Permission is required.'
 author: 'ApicalShark<dennyxbox890@gmail.com>'
 
+branding:
+  icon: 'package'
+  color: 'blue'
+
 inputs:
   target-repo:
     description: 'The repository to check for new tags (e.g., "DavidoTek/ProtonUp-Qt").'
