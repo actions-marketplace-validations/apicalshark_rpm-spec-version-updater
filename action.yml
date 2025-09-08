@@ -85,24 +85,15 @@ runs:
       run: |
         echo "Remote Version ($REMOTE_VERSION) vs. Local Version ($LOCAL_VERSION)"
 
-        # Check if LOCAL_VERSION is a valid numerical version string
-        # dpkg --compare-versions will exit with non-zero if the version string is invalid
-        if ! dpkg --compare-versions "$LOCAL_VERSION" "ge" "$LOCAL_VERSION" 2>/dev/null && [[ -n "$REMOTE_VERSION" ]]; then
-          echo "Local version '$LOCAL_VERSION' is considered broken (non-numerical) and remote version is valid. Forcing update..."
+        if [[ -n "$REMOTE_VERSION" ]]; then
+          echo "Remote version is valid. Forcing update to ${REMOTE_VERSION}..."
           sed -i "s/^Version: *.*/Version: ${REMOTE_VERSION}/" "${{ inputs.spec-file }}"
           echo "updated_spec=true" >> $GITHUB_OUTPUT
           echo "new_version=${REMOTE_VERSION}" >> $GITHUB_OUTPUT
           echo "Reseting Release Number to 1..."
           sed -i "s/^Release: *.*/Release: 1/" "${{ inputs.spec-file }}"
-        elif dpkg --compare-versions "$REMOTE_VERSION" "gt" "$LOCAL_VERSION"; then
-          echo "Remote version is newer. Updating spec file..."
-          sed -i "s/^Version: *${LOCAL_VERSION}$/Version: ${REMOTE_VERSION}/" "${{ inputs.spec-file }}"
-          echo "updated_spec=true" >> $GITHUB_OUTPUT
-          echo "new_version=${REMOTE_VERSION}" >> $GITHUB_OUTPUT
-          echo "Reseting Release Number to 1..."
-          sed -i "s/^Release: *.*$/Release: 1/" "${{ inputs.spec-file }}"
         else
-          echo "Local version is up-to-date or newer. No update needed."
+          echo "Remote version is empty. No update needed."
           echo "updated_spec=false" >> $GITHUB_OUTPUT
           echo "new_version=${LOCAL_VERSION}" >> $GITHUB_OUTPUT
         fi
