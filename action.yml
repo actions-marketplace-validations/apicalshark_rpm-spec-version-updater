@@ -59,9 +59,9 @@ runs:
         echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_OUTPUT
 
         REMOTE_VERSION="$LATEST_TAG"
-        if [[ -n "${{ inputs.tag-prefix }}" && "$LATEST_TAG" == "${{ inputs.tag-prefix }}"* ]]
+        if [[ -n "$INPUT_TAG_PREFIX" && "$LATEST_TAG" == "$INPUT_TAG_PREFIX"* ]]
         then
-          REMOTE_VERSION="${{ LATEST_TAG#"${{ inputs.tag-prefix }}" }}"
+          REMOTE_VERSION="${LATEST_TAG%$INPUT_TAG_PREFIX}"
           echo "Removed prefix '${{ inputs.tag-prefix }}'. Version: ${REMOTE_VERSION}"
         fi
         echo "REMOTE_VERSION=${REMOTE_VERSION}" >> $GITHUB_ENV
