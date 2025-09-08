@@ -84,18 +84,11 @@ runs:
       shell: bash
       run: |
         echo "Remote Version ($REMOTE_VERSION) vs. Local Version ($LOCAL_VERSION)"
-        echo "Debug: LOCAL_VERSION_IS_BROKEN=$LOCAL_VERSION_IS_BROKEN"
-        echo "Debug: REMOTE_VERSION=$REMOTE_VERSION"
-        echo "Debug: LOCAL_VERSION=$LOCAL_VERSION"
 
-        LOCAL_VERSION_IS_BROKEN=false
-        if ! dpkg --compare-versions "$LOCAL_VERSION" "ge" "$LOCAL_VERSION" 2>/dev/null; then
-          LOCAL_VERSION_IS_BROKEN=true
-          echo "Local version '$LOCAL_VERSION' is considered broken (non-numerical)."
-        fi
-
-        if $LOCAL_VERSION_IS_BROKEN && [[ -n "$REMOTE_VERSION" ]]; then
-          echo "Local version is broken and remote version is valid. Forcing update..."
+        # Check if LOCAL_VERSION is a valid numerical version string
+        # dpkg --compare-versions will exit with non-zero if the version string is invalid
+        if ! dpkg --compare-versions "$LOCAL_VERSION" "ge" "$LOCAL_VERSION" 2>/dev/null && [[ -n "$REMOTE_VERSION" ]]; then
+          echo "Local version '$LOCAL_VERSION' is considered broken (non-numerical) and remote version is valid. Forcing update..."
           sed -i "s/^Version: *.*/Version: ${REMOTE_VERSION}/" "${{ inputs.spec-file }}"
           echo "updated_spec=true" >> $GITHUB_OUTPUT
           echo "new_version=${REMOTE_VERSION}" >> $GITHUB_OUTPUT
