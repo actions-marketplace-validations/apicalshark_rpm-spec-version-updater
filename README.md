@@ -22,7 +22,7 @@ To use this action, add the following step to your workflow file (e.g., `.github
 
 ```yaml
 - name: Check for updates and update spec file
-  uses: apicalshark/rpm-spec-version-updater@v1
+  uses: apicalshark/rpm-spec-version-updater@v1.1
   with:
     # The repository to check for new version tags.
     target-repo: 'DavidoTek/ProtonUp-Qt'
@@ -74,7 +74,7 @@ jobs:
 
       # Step 2: Run the updater action
       - name: Check for updates and update spec file
-        uses: apicalshark/rpm-spec-version-updater@v1
+        uses: apicalshark/rpm-spec-version-updater@v1.1
         with:
           target-repo: 'DavidoTek/ProtonUp-Qt'
           spec-file: 'ProtonUp-Qt.spec'

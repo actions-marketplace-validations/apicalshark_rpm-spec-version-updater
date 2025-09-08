@@ -78,6 +78,8 @@ runs:
           sed -i "s/^Version: *${LOCAL_VERSION}$/Version: ${REMOTE_VERSION}/" ${{ inputs.spec-file }}
           echo "updated_spec=true" >> $GITHUB_OUTPUT
           echo "new_version=${REMOTE_VERSION}" >> $GITHUB_OUTPUT
+          echo "Reseting Release Number to 1..."
+          sed -i "s/^Release: *.*$/Release: 1/" ${{ inputs.spec-file }}
         else
           echo "Local version is up-to-date or newer. No update needed."
           echo "updated_spec=false" >> $GITHUB_OUTPUT
