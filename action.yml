@@ -36,27 +36,32 @@ runs:
       id: get_remote_tag
       shell: bash
       run: |
-        echo "Fetching all tags from ${{ inputs.target-repo }}..."
-        TAG_PREFIX_REGEX=""
-        if [[ -n "${{ inputs.tag-prefix }}" ]]; then
-          TAG_PREFIX_REGEX="(?:${{ inputs.tag-prefix }})"
+        echo "Fetching all tags from ${{ inputs.target-repo }}"...
+        TAG_REGEX=""
+        if [[ -n "${{ inputs.tag-prefix }}" ]]
+        then
+          TAG_REGEX="^${{ inputs.tag-prefix }}[0-9]+(\.[0-9]+)*$"
+        else
+          TAG_REGEX="^[0-9]+(\.[0-9]+)*$"
         fi
-        LATEST_TAG=$(curl -s "https://api.github.com/repos/${{ inputs.target-repo }}/tags" |
-          jq -r '.[].name' |
-          grep -E "^${TAG_PREFIX_REGEX}?[0-9]+(\.[0-9]+)*$" |
-          sort -V |
+        LATEST_TAG=$(curl -s "https://api.github.com/repos/${{ inputs.target-repo }}/tags" | \
+          jq -r '.[].name' | \
+          grep -E "$TAG_REGEX" | \
+          sort -V | \
           tail -n 1)
 
-        if [[ -z "$LATEST_TAG" ]]; then
-          echo "::error::Could not find a valid numerical tag for ${{ inputs.target-repo }}".
+        if [[ -z "$LATEST_TAG" ]]
+        then
+          echo "::error::Could not find a valid numerical tag for ${{ inputs.target-repo }}"
           exit 1
         fi
         echo "Latest valid tag found: $LATEST_TAG"
         echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_OUTPUT
 
         REMOTE_VERSION="$LATEST_TAG"
-        if [[ -n "${{ inputs.tag-prefix }}" && "$LATEST_TAG" == "${{ inputs.tag-prefix }}"* ]]; then
-          REMOTE_VERSION="${LATEST_TAG#"${{ inputs.tag-prefix }}"}"
+        if [[ -n "${{ inputs.tag-prefix }}" && "$LATEST_TAG" == "${{ inputs.tag-prefix }}"* ]]
+        then
+          REMOTE_VERSION="${{ LATEST_TAG#"${{ inputs.tag-prefix }}" }}"
           echo "Removed prefix '${{ inputs.tag-prefix }}'. Version: ${REMOTE_VERSION}"
         fi
         echo "REMOTE_VERSION=${REMOTE_VERSION}" >> $GITHUB_ENV
@@ -65,7 +70,8 @@ runs:
       id: get_local_version
       shell: bash
       run: |
-        if [[ ! -f "${{ inputs.spec-file }}" ]]; then
+        if [[ ! -f "${{ inputs.spec-file }}" ]]
+        then
           echo "::error::Spec file not found at ${{ inputs.spec-file }}"
           exit 1
         fi
@@ -78,7 +84,8 @@ runs:
       shell: bash
       run: |
         echo "Remote Version ($REMOTE_VERSION) vs. Local Version ($LOCAL_VERSION)"
-        if dpkg --compare-versions "$REMOTE_VERSION" "gt" "$LOCAL_VERSION"; then
+        if dpkg --compare-versions "$REMOTE_VERSION" "gt" "$LOCAL_VERSION"
+        then
           echo "Remote version is newer. Updating spec file..."
           sed -i "s/^Version: *${LOCAL_VERSION}$/Version: ${REMOTE_VERSION}/" ${{ inputs.spec-file }}
           echo "updated_spec=true" >> $GITHUB_OUTPUT
