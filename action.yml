@@ -84,11 +84,14 @@ runs:
       shell: bash
       run: |
         echo "Remote Version ($REMOTE_VERSION) vs. Local Version ($LOCAL_VERSION)"
+        echo "Debug: LOCAL_VERSION_IS_BROKEN=$LOCAL_VERSION_IS_BROKEN"
+        echo "Debug: REMOTE_VERSION=$REMOTE_VERSION"
+        echo "Debug: LOCAL_VERSION=$LOCAL_VERSION"
 
         LOCAL_VERSION_IS_BROKEN=false
         if ! dpkg --compare-versions "$LOCAL_VERSION" "ge" "$LOCAL_VERSION" 2>/dev/null; then
           LOCAL_VERSION_IS_BROKEN=true
-          echo "Local version '$LOCAL_VERSION' is considered broken."
+          echo "Local version '$LOCAL_VERSION' is considered broken (non-numerical)."
         fi
 
         if $LOCAL_VERSION_IS_BROKEN && [[ -n "$REMOTE_VERSION" ]]; then
